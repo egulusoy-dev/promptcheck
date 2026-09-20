@@ -1,0 +1,30 @@
+name: promptcheck
+
+on:
+  pull_request:
+    paths:
+      - "examples/prompts/**"
+      - "examples/*.yaml"
+
+jobs:
+  regression-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install -e .
+
+      - name: Run promptcheck against saved baseline
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: promptcheck run examples/ticket_classifier.yaml --baseline examples/baseline.json --format markdown | tee promptcheck_report.md
+
+      - name: Comment report on PR
+        if: always()
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          path: promptcheck_report.md

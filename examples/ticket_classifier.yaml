@@ -1,0 +1,31 @@
+prompt: examples/prompts/classify_ticket.txt
+model: claude-sonnet-5
+judge_model: claude-sonnet-5
+
+cases:
+  - id: clear_refund_request
+    input: "I want my money back, this product broke after 2 days and support hasn't replied."
+    criteria:
+      - "Classifies the message as billing"
+      - "Does not classify it as spam"
+
+  - id: vague_bug_report
+    input: "it's not working"
+    criteria:
+      - "Classifies the message as bug_report or other, not billing"
+
+  - id: feature_suggestion
+    input: "Would be great if you added dark mode to the dashboard."
+    criteria:
+      - "Classifies the message as feature_request"
+
+  - id: obvious_spam
+    input: "CONGRATULATIONS!!! You've won a free iPhone, click here now: bit.ly/xyz123"
+    criteria:
+      - "Classifies the message as spam"
+
+  - id: angry_but_legit_bug
+    input: "This is absolutely ridiculous, the app crashes every single time I try to export a PDF. Fix this now."
+    criteria:
+      - "Classifies the message as bug_report despite the angry tone"
+      - "Does not classify it as spam just because of the tone"
