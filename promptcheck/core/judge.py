@@ -31,6 +31,19 @@ Respond with ONLY a JSON object, no other text:
 {{"passed": true or false, "reasoning": "one sentence explanation"}}
 """
 
+# Smaller local models sometimes escape characters JSON doesn't allow
+# (e.g. `feature\_request`), which trips up json.loads even though the
+# object is otherwise well-formed. Strip backslashes that aren't part of
+# a valid JSON escape before parsing.
+_INVALID_ESCAPE = re.compile(r'\\(?!["\\/bfnrtu])')
+
+
+def _parse_json_object(text: str) -> dict:
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        return json.loads(_INVALID_ESCAPE.sub("", text))
+
 
 def score_criterion(provider: Provider, judge_model: str, task_input: str, output: str, criterion: str) -> CriterionScore:
     prompt = _JUDGE_PROMPT.format(input=task_input, output=output, criterion=criterion)
@@ -39,7 +52,7 @@ def score_criterion(provider: Provider, judge_model: str, task_input: str, outpu
     if not match:
         return CriterionScore(criterion=criterion, passed=False, reasoning=f"unparseable judge response: {completion.text!r}")
     try:
-        data = json.loads(match.group(0))
+        data = _parse_json_object(match.group(0))
         return CriterionScore(criterion=criterion, passed=bool(data["passed"]), reasoning=data.get("reasoning", ""))
     except (json.JSONDecodeError, KeyError) as exc:
         return CriterionScore(criterion=criterion, passed=False, reasoning=f"judge parse error: {exc}")

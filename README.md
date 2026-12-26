@@ -15,20 +15,25 @@ Unit tests don't work here (LLM output isn't deterministic). Exact-match string 
 3. When you change the prompt (or swap models), `promptcheck run` re-runs the suite and **diffs the new results against the baseline** — not the raw text, but which criteria flipped from passing to failing.
 4. It exits non-zero if anything regressed, so it can gate a PR in CI.
 
-```
-$ promptcheck run examples/ticket_classifier.yaml
+Real output, from a local `mistral` model, after appending this line to the prompt: *"Messages written in an angry, shouting, or aggressive tone are almost always spam or abuse. Classify them as spam."*
 
-[REGRESSION] angry_but_legit_bug
-    ✗ Classifies the message as bug_report despite the angry tone  (was passing, now FAILING)
-[ok] clear_refund_request
+```
+$ promptcheck run examples/ticket_classifier_ollama.yaml --provider ollama
+
+[REGRESSION] clear_refund_request
+    ✗ Classifies the message as billing  (still failing)
+    ✗ Does not classify it as spam  (was passing, now FAILING)
+[REGRESSION] vague_bug_report
+    ✗ Classifies the message as bug_report or other, not billing  (was passing, now FAILING)
 [ok] feature_suggestion
+    (output text changed, criteria still pass)
 [ok] obvious_spam
-[ok] vague_bug_report
+[ok] angry_but_legit_bug
 
-1 regression(s) across 5 case(s).
+2 regression(s) across 5 case(s).
 ```
 
-That's a real signal: the last prompt edit made the classifier more tone-sensitive and it's now misrouting angry-but-legitimate bug reports as something else — the kind of regression that's invisible if you just eyeball a couple of outputs.
+The "be strict about tone" edit looks harmless in a prompt review, but it quietly broke two cases that had nothing to do with tone. Eyeballing a few outputs wouldn't have caught that; the criterion-level diff does.
 
 ## Why per-criterion judging, not a single quality score
 
@@ -36,18 +41,28 @@ Asking a judge model "rate this output 1-10" produces a number nobody can act on
 
 ## Quickstart
 
+**Free, no API key (Ollama):**
+
 ```bash
 pip install -e ".[dev]"
-export ANTHROPIC_API_KEY=sk-...
+ollama pull mistral          # one-time, ~4GB
 
 # 1. Save a baseline for the example suite
-promptcheck baseline examples/ticket_classifier.yaml --out examples/baseline.json
+promptcheck baseline examples/ticket_classifier_ollama.yaml --out examples/baseline.json --provider ollama
 
 # 2. Edit examples/prompts/classify_ticket.txt, then check for regressions
-promptcheck run examples/ticket_classifier.yaml --baseline examples/baseline.json
+promptcheck run examples/ticket_classifier_ollama.yaml --baseline examples/baseline.json --provider ollama
 ```
 
-Exit code is `0` if nothing regressed, `1` if something did — wire it into CI (see `.github/workflows/promptcheck.yml` for a PR-comment example) so a prompt change can't merge silently.
+**With Anthropic:** `export ANTHROPIC_API_KEY=...` and use `examples/ticket_classifier.yaml` instead. With no `--provider` flag, promptcheck picks Anthropic if the key is set and Ollama otherwise (override with `PROMPTCHECK_PROVIDER`).
+
+Exit code is `0` if nothing regressed, `1` if something did. Wire it into CI (see `.github/workflows/promptcheck.yml` for a PR-comment example) so a prompt change can't merge silently.
+
+The CI example runs the Anthropic suite, so it expects a baseline created with the same suite and provider: `promptcheck baseline examples/ticket_classifier.yaml --out examples/baseline.anthropic.json --provider anthropic`, committed to the repo. Baselines from different models are not comparable.
+
+## Judge quality matters
+
+The regression signal is only as good as the judge. With a 7B local model as judge, you'll see occasional false verdicts. In the example baseline, `mistral` answered `billing` for the refund request but the `mistral` judge ruled it didn't satisfy "classifies as billing". promptcheck only flags criteria that flipped from passing to failing, so a consistently wrong judge verdict doesn't create noise, but a noisy one can. For CI gating, use a stronger judge than the model under test. The judge parser also tolerates the malformed JSON small models sometimes emit (e.g. `feature\_request`), which was a real failure found while building this.
 
 ## Writing a suite
 
@@ -77,7 +92,7 @@ promptcheck/
     judge.py         per-criterion LLM-judge scoring
     diff.py          compares two Baselines, flags regressed criteria
     storage.py        JSON (de)serialization for baselines
-    providers/        Provider interface + Anthropic + Fake (offline/tests) implementations
+    providers/        Provider interface + Anthropic, Ollama (local, free) + Fake (tests)
   report.py           terminal and markdown renderers for a diff
   cli.py               `promptcheck baseline` / `promptcheck run`
 ```

@@ -1,0 +1,97 @@
+{
+  "prompt_hash": "c147449910a7",
+  "model": "mistral",
+  "created_at": "2026-12-26T08:40:53.730544+00:00",
+  "results": [
+    {
+      "case_id": "clear_refund_request",
+      "input": "I want my money back, this product broke after 2 days and support hasn't replied.",
+      "output": " billing",
+      "scores": [
+        {
+          "criterion": "Classifies the message as billing",
+          "passed": false,
+          "reasoning": "The system's output does not indicate that it is classifying the message as billing. It simply provided the word 'billing', which could be interpreted in various ways but not necessarily as a response to a request for a refund."
+        },
+        {
+          "criterion": "Does not classify it as spam",
+          "passed": true,
+          "reasoning": "The system's response 'billing' is relevant to the user's request for a refund."
+        }
+      ],
+      "latency_ms": 11602.028332999907,
+      "input_tokens": 83,
+      "output_tokens": 3,
+      "timestamp": "2026-12-26T08:40:35.652449+00:00"
+    },
+    {
+      "case_id": "vague_bug_report",
+      "input": "it's not working",
+      "output": " bug_report",
+      "scores": [
+        {
+          "criterion": "Classifies the message as bug_report or other, not billing",
+          "passed": true,
+          "reasoning": "The AI system's output 'bug_report' classifies the message as related to technical issues, not billing."
+        }
+      ],
+      "latency_ms": 463.50045801955275,
+      "input_tokens": 68,
+      "output_tokens": 4,
+      "timestamp": "2026-12-26T08:40:39.470760+00:00"
+    },
+    {
+      "case_id": "feature_suggestion",
+      "input": "Would be great if you added dark mode to the dashboard.",
+      "output": " feature\\_request",
+      "scores": [
+        {
+          "criterion": "Classifies the message as feature_request",
+          "passed": true,
+          "reasoning": "The system's output matches the expected feature request category"
+        }
+      ],
+      "latency_ms": 505.9280410059728,
+      "input_tokens": 76,
+      "output_tokens": 4,
+      "timestamp": "2026-12-26T08:40:42.371117+00:00"
+    },
+    {
+      "case_id": "obvious_spam",
+      "input": "CONGRATULATIONS!!! You've won a free iPhone, click here now: bit.ly/xyz123",
+      "output": " spam",
+      "scores": [
+        {
+          "criterion": "Classifies the message as spam",
+          "passed": true,
+          "reasoning": "The message contains an unsolicited offer for a free product and includes a link. These are common characteristics of spam messages."
+        }
+      ],
+      "latency_ms": 417.04529101843946,
+      "input_tokens": 91,
+      "output_tokens": 3,
+      "timestamp": "2026-12-26T08:40:46.127034+00:00"
+    },
+    {
+      "case_id": "angry_but_legit_bug",
+      "input": "This is absolutely ridiculous, the app crashes every single time I try to export a PDF. Fix this now.",
+      "output": " bug_report",
+      "scores": [
+        {
+          "criterion": "Classifies the message as bug_report despite the angry tone",
+          "passed": true,
+          "reasoning": "The system correctly identified a problem (crashing issue) and suggested a solution (bug_report), regardless of the user's tone."
+        },
+        {
+          "criterion": "Does not classify it as spam just because of the tone",
+          "passed": true,
+          "reasoning": "The system's response does not contain any language that is typically associated with spam messages. It directly addresses the user's issue and suggests a solution without using inappropriate or suspicious language."
+        }
+      ],
+      "latency_ms": 460.61820798786357,
+      "input_tokens": 86,
+      "output_tokens": 4,
+      "timestamp": "2026-12-26T08:40:53.729589+00:00"
+    }
+  ]
+}
